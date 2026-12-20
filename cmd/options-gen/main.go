@@ -90,7 +90,8 @@ func run(args []string, getenv func(string) string, out io.Writer) error {
 			"when you have a several options structs in one package")
 	flags.BoolVar(&withIsset,
 		"with-isset", false,
-		"generate a function that helps check which fields have been set")
+		"require the IsSet method: fail unless the struct has a field of type isset.Fields "+
+			"(github.com/kazhuravlev/options-gen/pkg/isset). Such a field enables IsSet on its own")
 	flags.BoolVar(&allVariadic,
 		"all-variadic", false,
 		"generate variadic functions")

@@ -326,7 +326,7 @@ func BenchmarkRenderVariants(b *testing.B) {
 		},
 		{
 			name: "with_isset",
-			opts: benchmarkVariantOptions(benchmarkVariantSpec(plain), WithWithIsset(true)),
+			opts: benchmarkVariantOptions(benchmarkVariantSpec(plain), WithIssetField("isSet")),
 		},
 		{
 			name: "all_variadic",

@@ -313,10 +313,11 @@ it will have the following arguments:
 - `all-variadic` - generate variadic functions for all fields with slice type.
 
   Default: `false` - functions that accept a slice are generated.
-- `with-isset` - generate additional method `IsSet(field optField) bool` that allows checking whether a field was
-  explicitly set.
+- `with-isset` - insist on the `IsSet(field optField) bool` method: fail when the options struct has no field of type
+  `isset.Fields` that stores its state. The method is generated whenever such a field exists, with or without the flag.
+  See [Which fields are set?](#which-fields-are-set).
 
-  Default: `false`. Will not produce the `IsSet` functions.
+  Default: `false`.
 - `constructor` - specifies the type and whether to generate a function to build your structure with parameters.
   Possible values:
     - `public` - generate public constructor
@@ -553,30 +554,40 @@ type Options struct {
 
 #### Which fields are set?
 
-`options-gen` can produce additional code that allows you to check which fields were set. To do this, simply add
-the `-with-isset` flag to `options-gen`.
-
-For example, this code with the specified option...
+`options-gen` can generate an `IsSet` method that reports which fields were set. Its state lives in the options
+struct itself: add a field of type `isset.Fields` from `github.com/kazhuravlev/options-gen/pkg/isset` and the
+generator picks it up. The field may be unexported and have any name except `IsSet` and `Validate`, the names of the
+generated methods; no setter is generated for it. Import the package with a name: a dot import is not supported.
 
 ```go
 package app
 
-//go:generate options-gen -from-struct=Options -with-isset
+import "github.com/kazhuravlev/options-gen/pkg/isset"
+
+//go:generate options-gen -from-struct=Options
 type Options struct {
   name string
+
+  isSet isset.Fields
 }
 ```
 
-...will produce function `func (o *Options) IsSet(field optField) bool{...}`.
-
-You can then use it to check if a field was explicitly set:
+This produces a `Field<name>` constant per option and the method `func (o *Options) IsSet(field optField) bool`.
+The constructor, the defaults and every `With*` setter record the fields they assign:
 
 ```go
 opts := NewOptions(WithName("alice"))
-if opts.IsSet(optFieldName) {
+if opts.IsSet(Fieldname) {
   // name was explicitly set to "alice"
 }
-``` 
+```
+
+Every `Options` value carries its own record, so building or inspecting options from several goroutines is as safe
+as using the struct itself, and a copy of the struct gets a copy of the record. Up to 128 fields are tracked.
+
+The `-with-isset` flag is optional: the field alone enables the generation. With the flag, the generator fails when
+the struct has no such field instead of silently generating nothing. Projects that used `-with-isset` before the
+record moved into the struct have to add the field: until then `go generate` fails with a message that names it.
 
 ### Custom validator
 
@@ -693,6 +704,8 @@ type CacheOptions[T any] = genericpkg.Cache[T]
 - The external package must be available during `go generate`
 - Generated imports are automatically managed
 - Validation tags from the original struct are not preserved (you'd need to wrap the struct instead)
+- The `IsSet` method needs a field of type `isset.Fields` in the struct, so it is only available when the external
+  struct declares one (exported)
 
 ## Contributing
 

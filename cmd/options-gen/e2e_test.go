@@ -140,7 +140,8 @@ func TestCLI_EndToEnd(t *testing.T) {
 	t.Run("testdata cases", func(t *testing.T) {
 		t.Parallel()
 
-		// Cases that only import the standard library, so a copy outside the module can be generated.
+		// Cases whose generation loads no packages (imports are only parsed), so a copy outside the module
+		// can be generated.
 		cases := []string{
 			"case-01-empty-options",
 			"case-02-builtin-types",

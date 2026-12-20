@@ -98,7 +98,7 @@ func testdataRenderOptions(t *testing.T, dir string) Options {
 		WithVarName(varName),
 		WithFuncName(funcName),
 		WithPrefix(params.OutPrefix),
-		WithWithIsset(params.WithIsset),
+		WithIssetField(spec.IsSetField),
 		WithConstructorTypeRender(params.Constructor),
 		WithOptionTypeName(cmp.Or(params.OptionTypeName, parityOptionsType)),
 	)
@@ -276,7 +276,7 @@ func TestRenderParity_Synthetic(t *testing.T) {
 				WithVarName(varName),
 				WithFuncName(funcName),
 				WithPrefix("Some"),
-				WithWithIsset(variant.withIsset),
+				WithIssetField(parityIssetField(variant.withIsset)),
 				WithConstructorTypeRender(variant.constructor),
 				WithOptionTypeName(parityOptionsType),
 			))
@@ -376,4 +376,14 @@ func TestFormatGeneratedSource_ImportLayout(t *testing.T) {
 			}
 		})
 	}
+}
+
+// parityIssetField returns the name of the field that stores the IsSet record for the synthetic
+// variants that enable IsSet, and nothing for the others.
+func parityIssetField(enabled bool) string {
+	if enabled {
+		return "isSet"
+	}
+
+	return ""
 }

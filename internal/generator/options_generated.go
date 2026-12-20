@@ -60,8 +60,8 @@ func WithPrefix(opt string) OptOptionsSetter {
 	return func(o *Options) { o.prefix = opt }
 }
 
-func WithWithIsset(opt bool) OptOptionsSetter {
-	return func(o *Options) { o.withIsset = opt }
+func WithIssetField(opt string) OptOptionsSetter {
+	return func(o *Options) { o.issetField = opt }
 }
 
 func WithConstructorTypeRender(opt string) OptOptionsSetter {

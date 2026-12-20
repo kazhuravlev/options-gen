@@ -1,5 +1,9 @@
-//nolint:mnd
+// The defaults do not list the isSet record: it is filled by the generated code.
+//
+//nolint:mnd,exhaustruct
 package gogenerate
+
+import "github.com/kazhuravlev/options-gen/pkg/isset"
 
 //go:generate options-gen -from-struct=Options1 -out-prefix=KKK -out-filename=options1_generated.go -defaults-from=var=defaultOptions1 -with-isset
 type Options1 struct {
@@ -11,6 +15,9 @@ type Options1 struct {
 	field2 int `validate:"min=3"`
 	// Options1.field3
 	field3 int `validate:"min=3"`
+
+	// isSet stores which fields were set, see IsSet.
+	isSet isset.Fields
 }
 
 var defaultOptions1 = Options1{
@@ -30,6 +37,9 @@ type Options2 struct {
 	field3 int `validate:"min=3"`
 	// Options2.field4
 	field4 int `validate:"min=3"`
+
+	// isSet stores which fields were set, see IsSet.
+	isSet isset.Fields
 }
 
 var defaultOptions2 = Options2{
