@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"text/template"
 
+	"github.com/kazhuravlev/options-gen/pkg/isset"
 	"golang.org/x/text/cases"
 	"golang.org/x/text/language"
 )
@@ -70,12 +71,16 @@ func renderTemplate(opts Options) ([]byte, error) {
 	}
 
 	options := makeTemplateOptions(opts.spec.Options)
+	if opts.issetField != "" && len(options) > isset.MaxFields {
+		return nil, fmt.Errorf("the IsSet method tracks at most %d fields, `%s` has %d",
+			isset.MaxFields, opts.optionsStructName, len(options))
+	}
+
 	tplContext := map[string]interface{}{
 		"version":       opts.version,
 		"packageName":   opts.packageName,
 		"imports":       opts.fileImports,
 		"options":       options,
-		"optionsLen":    len(options),
 		"hasValidation": opts.spec.HasValidation(),
 
 		"optionsTypeParamsSpec": opts.spec.TypeParamsSpec,
@@ -90,7 +95,8 @@ func renderTemplate(opts Options) ([]byte, error) {
 		"defaultsVarName":           opts.varName,
 		"defaultsFuncName":          opts.funcName,
 
-		"withIsset": opts.withIsset,
+		"withIsset":  opts.issetField != "",
+		"issetField": opts.issetField,
 
 		"constructorTypeRender": opts.constructorTypeRender,
 	}
@@ -353,6 +359,9 @@ type GetOptionSpecRes struct {
 	Spec     OptionSpec
 	Warnings []string
 	Imports  []Import
+	// IsSetField is the name of the struct field of type isset.Fields that
+	// stores the IsSet record, empty when the struct has none.
+	IsSetField string
 }
 
 type Import struct {
@@ -379,10 +388,15 @@ func GetOptionSpec(
 	workDir := path.Dir(filePath)
 	fset := token.NewFileSet()
 
-	file, typeParams, fields, err := findStructTypeParamsAndFields(fset, filePath, optStructName)
+	decl, err := findStructTypeParamsAndFields(fset, filePath, optStructName)
 	if err != nil {
 		return nil, fmt.Errorf("cannot find target struct: %w", err)
 	}
+
+	file, typeParams, fields := decl.file, decl.typeParams, decl.fields
+	// The record field is resolved against the imports of the file that
+	// declares the struct, see structDecl.declImports.
+	issetImport := findIssetRef(decl.declImports)
 
 	options := make([]OptionMeta, 0, len(fields))
 	packageStore := NewPackageStore(fset, workDir)
@@ -391,6 +405,9 @@ func GetOptionSpec(
 	titleCaser := cases.Title(language.English, cases.NoLower)
 
 	var warnings []string
+
+	var issetField string
+
 	for idx := range fields {
 		field := fields[idx]
 
@@ -399,6 +416,24 @@ func GetOptionSpec(
 			fieldName = field.Names[0].Name
 		} else {
 			fieldName = normalizeTypeName(types.ExprString(field.Type))
+		}
+
+		// The field that stores the IsSet record is not an option: no setter
+		// is generated for it and its tags are ignored.
+		isIsset, err := isIssetField(issetImport, field, fieldName)
+		if err != nil {
+			return nil, err
+		}
+
+		if isIsset {
+			if issetField != "" {
+				return nil, fmt.Errorf("struct has several fields of type %s (`%s`, `%s`), only one is allowed",
+					issetTypeString, issetField, fieldName)
+			}
+
+			issetField = fieldName
+
+			continue
 		}
 
 		tagOption, tagWarnings := parseTag(field.Tag, fieldName, tagName)
@@ -493,8 +528,9 @@ func GetOptionSpec(
 			TypeParams:     tpString,
 			Options:        ApplyExcludes(options, excludes),
 		},
-		Warnings: warnings,
-		Imports:  importSlice,
+		Warnings:   warnings,
+		Imports:    importSlice,
+		IsSetField: issetField,
 	}, nil
 }
 

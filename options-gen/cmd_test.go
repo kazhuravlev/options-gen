@@ -7,6 +7,7 @@ import (
 	"syscall"
 	"testing"
 
+	"github.com/kazhuravlev/options-gen/internal/ctype"
 	optionsgen "github.com/kazhuravlev/options-gen/options-gen"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -83,6 +84,27 @@ func TestRun(t *testing.T) {
 			optionsgen.WithOutOptionTypeName(""),
 		))
 		assert.ErrorIs(t, err, syscall.ENOENT)
+	})
+
+	t.Run("with_isset_without_field", func(t *testing.T) {
+		t.Parallel()
+
+		dir := t.TempDir()
+		source := "package testcase\n\ntype Options struct {\n\tname string\n}\n"
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "options.go"), []byte(source), ctype.DefaultPermission))
+
+		outFilename := filepath.Join(dir, "options_generated.go")
+		err := optionsgen.Run(optionsgen.NewOptions(
+			optionsgen.WithVersion("qa-version"),
+			optionsgen.WithInFilename(filepath.Join(dir, "options.go")),
+			optionsgen.WithOutFilename(outFilename),
+			optionsgen.WithStructName("Options"),
+			optionsgen.WithPackageName("testcase"),
+			optionsgen.WithWithIsset(true),
+		))
+		require.ErrorIs(t, err, optionsgen.ErrIssetFieldMissing)
+		assert.ErrorContains(t, err, "github.com/kazhuravlev/options-gen/pkg/isset")
+		assert.NoFileExists(t, outFilename)
 	})
 }
 

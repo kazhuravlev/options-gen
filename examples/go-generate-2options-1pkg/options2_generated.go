@@ -18,8 +18,6 @@ const (
 	FieldNNNfield4 optNNNField = 3
 )
 
-var optNNNIsSet = [4]bool{}
-
 type OptOptions2Setter func(o *Options2)
 
 func NewOptions2(
@@ -27,18 +25,15 @@ func NewOptions2(
 ) Options2 {
 	var o Options2
 
-	var empty [4]bool
-	optNNNIsSet = empty
-
 	// Setting defaults from variable
 	o.field1 = defaultOptions2.field1
-	optNNNIsSet[FieldNNNfield1] = true
+	o.isSet.Set(int(FieldNNNfield1))
 	o.field2 = defaultOptions2.field2
-	optNNNIsSet[FieldNNNfield2] = true
+	o.isSet.Set(int(FieldNNNfield2))
 	o.field3 = defaultOptions2.field3
-	optNNNIsSet[FieldNNNfield3] = true
+	o.isSet.Set(int(FieldNNNfield3))
 	o.field4 = defaultOptions2.field4
-	optNNNIsSet[FieldNNNfield4] = true
+	o.isSet.Set(int(FieldNNNfield4))
 
 	for _, opt := range options {
 		opt(&o)
@@ -50,7 +45,7 @@ func NewOptions2(
 func WithNNNField1(opt int) OptOptions2Setter {
 	return func(o *Options2) {
 		o.field1 = opt
-		optNNNIsSet[FieldNNNfield1] = true
+		o.isSet.Set(int(FieldNNNfield1))
 	}
 }
 
@@ -58,7 +53,7 @@ func WithNNNField1(opt int) OptOptions2Setter {
 func WithNNNField2(opt int) OptOptions2Setter {
 	return func(o *Options2) {
 		o.field2 = opt
-		optNNNIsSet[FieldNNNfield2] = true
+		o.isSet.Set(int(FieldNNNfield2))
 	}
 }
 
@@ -66,7 +61,7 @@ func WithNNNField2(opt int) OptOptions2Setter {
 func WithNNNField3(opt int) OptOptions2Setter {
 	return func(o *Options2) {
 		o.field3 = opt
-		optNNNIsSet[FieldNNNfield3] = true
+		o.isSet.Set(int(FieldNNNfield3))
 	}
 }
 
@@ -74,7 +69,7 @@ func WithNNNField3(opt int) OptOptions2Setter {
 func WithNNNField4(opt int) OptOptions2Setter {
 	return func(o *Options2) {
 		o.field4 = opt
-		optNNNIsSet[FieldNNNfield4] = true
+		o.isSet.Set(int(FieldNNNfield4))
 	}
 }
 
@@ -87,8 +82,9 @@ func (o *Options2) Validate() error {
 	return errs.AsError()
 }
 
+// IsSet reports whether the field was set by the constructor, a default or a With* setter.
 func (o *Options2) IsSet(field optNNNField) bool {
-	return optNNNIsSet[field]
+	return o.isSet.IsSet(int(field))
 }
 
 func _validate_Options2_field1(o *Options2) error {

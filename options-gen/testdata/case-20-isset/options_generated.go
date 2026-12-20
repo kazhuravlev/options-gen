@@ -44,8 +44,6 @@ const (
 	FieldoptValBool    optField = 29
 )
 
-var optIsSet = [30]bool{}
-
 type OptOptionsSetter func(o *Options)
 
 func NewOptions(
@@ -68,41 +66,38 @@ func NewOptions(
 ) Options {
 	var o Options
 
-	var empty [30]bool
-	optIsSet = empty
-
 	// Setting defaults from field tag (if present)
 
 	o.valInt = valInt
-	optIsSet[FieldvalInt] = true
+	o.isSet.Set(int(FieldvalInt))
 	o.valInt8 = valInt8
-	optIsSet[FieldvalInt8] = true
+	o.isSet.Set(int(FieldvalInt8))
 	o.valInt16 = valInt16
-	optIsSet[FieldvalInt16] = true
+	o.isSet.Set(int(FieldvalInt16))
 	o.valInt32 = valInt32
-	optIsSet[FieldvalInt32] = true
+	o.isSet.Set(int(FieldvalInt32))
 	o.valInt64 = valInt64
-	optIsSet[FieldvalInt64] = true
+	o.isSet.Set(int(FieldvalInt64))
 	o.valUInt = valUInt
-	optIsSet[FieldvalUInt] = true
+	o.isSet.Set(int(FieldvalUInt))
 	o.valUInt8 = valUInt8
-	optIsSet[FieldvalUInt8] = true
+	o.isSet.Set(int(FieldvalUInt8))
 	o.valUInt16 = valUInt16
-	optIsSet[FieldvalUInt16] = true
+	o.isSet.Set(int(FieldvalUInt16))
 	o.valUInt32 = valUInt32
-	optIsSet[FieldvalUInt32] = true
+	o.isSet.Set(int(FieldvalUInt32))
 	o.valUInt64 = valUInt64
-	optIsSet[FieldvalUInt64] = true
+	o.isSet.Set(int(FieldvalUInt64))
 	o.valFloat32 = valFloat32
-	optIsSet[FieldvalFloat32] = true
+	o.isSet.Set(int(FieldvalFloat32))
 	o.valFloat64 = valFloat64
-	optIsSet[FieldvalFloat64] = true
+	o.isSet.Set(int(FieldvalFloat64))
 	o.valString = valString
-	optIsSet[FieldvalString] = true
+	o.isSet.Set(int(FieldvalString))
 	o.valBytes = valBytes
-	optIsSet[FieldvalBytes] = true
+	o.isSet.Set(int(FieldvalBytes))
 	o.valBool = valBool
-	optIsSet[FieldvalBool] = true
+	o.isSet.Set(int(FieldvalBool))
 
 	for _, opt := range options {
 		opt(&o)
@@ -114,7 +109,7 @@ func NewOptions(
 func WithOptValInt(opt int) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValInt = opt
-		optIsSet[FieldoptValInt] = true
+		o.isSet.Set(int(FieldoptValInt))
 	}
 }
 
@@ -122,14 +117,14 @@ func WithOptValInt(opt int) OptOptionsSetter {
 func WithOptValInt8(opt int8) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValInt8 = opt
-		optIsSet[FieldoptValInt8] = true
+		o.isSet.Set(int(FieldoptValInt8))
 	}
 }
 
 func WithOptValInt16(opt int16) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValInt16 = opt
-		optIsSet[FieldoptValInt16] = true
+		o.isSet.Set(int(FieldoptValInt16))
 	}
 }
 
@@ -139,7 +134,7 @@ func WithOptValInt16(opt int16) OptOptionsSetter {
 func WithOptValInt32(opt int32) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValInt32 = opt
-		optIsSet[FieldoptValInt32] = true
+		o.isSet.Set(int(FieldoptValInt32))
 	}
 }
 
@@ -149,77 +144,77 @@ func WithOptValInt32(opt int32) OptOptionsSetter {
 func WithOptValInt64(opt int64) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValInt64 = opt
-		optIsSet[FieldoptValInt64] = true
+		o.isSet.Set(int(FieldoptValInt64))
 	}
 }
 
 func WithOptValUInt(opt uint) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValUInt = opt
-		optIsSet[FieldoptValUInt] = true
+		o.isSet.Set(int(FieldoptValUInt))
 	}
 }
 
 func WithOptValUInt8(opt uint8) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValUInt8 = opt
-		optIsSet[FieldoptValUInt8] = true
+		o.isSet.Set(int(FieldoptValUInt8))
 	}
 }
 
 func WithOptValUInt16(opt uint16) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValUInt16 = opt
-		optIsSet[FieldoptValUInt16] = true
+		o.isSet.Set(int(FieldoptValUInt16))
 	}
 }
 
 func WithOptValUInt32(opt uint32) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValUInt32 = opt
-		optIsSet[FieldoptValUInt32] = true
+		o.isSet.Set(int(FieldoptValUInt32))
 	}
 }
 
 func WithOptValUInt64(opt uint64) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValUInt64 = opt
-		optIsSet[FieldoptValUInt64] = true
+		o.isSet.Set(int(FieldoptValUInt64))
 	}
 }
 
 func WithOptValFloat32(opt float32) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValFloat32 = opt
-		optIsSet[FieldoptValFloat32] = true
+		o.isSet.Set(int(FieldoptValFloat32))
 	}
 }
 
 func WithOptValFloat64(opt float64) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValFloat64 = opt
-		optIsSet[FieldoptValFloat64] = true
+		o.isSet.Set(int(FieldoptValFloat64))
 	}
 }
 
 func WithOptValString(opt string) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValString = opt
-		optIsSet[FieldoptValString] = true
+		o.isSet.Set(int(FieldoptValString))
 	}
 }
 
 func WithOptValBytes(opt []byte) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValBytes = opt
-		optIsSet[FieldoptValBytes] = true
+		o.isSet.Set(int(FieldoptValBytes))
 	}
 }
 
 func WithOptValBool(opt bool) OptOptionsSetter {
 	return func(o *Options) {
 		o.optValBool = opt
-		optIsSet[FieldoptValBool] = true
+		o.isSet.Set(int(FieldoptValBool))
 	}
 }
 
@@ -243,8 +238,9 @@ func (o *Options) Validate() error {
 	return errs.AsError()
 }
 
+// IsSet reports whether the field was set by the constructor, a default or a With* setter.
 func (o *Options) IsSet(field optField) bool {
-	return optIsSet[field]
+	return o.isSet.IsSet(int(field))
 }
 
 func _validate_Options_optValInt(o *Options) error {

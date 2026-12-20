@@ -11,7 +11,7 @@ type Options struct {
 	varName               string
 	funcName              string
 	prefix                string
-	withIsset             bool
+	issetField            string
 	constructorTypeRender string `validate:"required"`
 	optionTypeName        string `validate:"required"`
 }

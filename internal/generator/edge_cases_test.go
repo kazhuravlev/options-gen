@@ -311,7 +311,7 @@ func TestRender_EdgeCases(t *testing.T) {
 				WithOptionTypeName("Option"),
 				WithTagName("default"),
 				WithConstructorTypeRender("public"),
-				WithWithIsset(true),
+				WithIssetField("isSet"),
 				WithSpec(&OptionSpec{
 					TypeParamsSpec: "",
 					TypeParams:     "",

@@ -18,8 +18,6 @@ const(
 		Field{{$.optionsPrefix}}{{ $field.Field }} opt{{$.optionsPrefix}}Field = {{ $i }}
 	{{- end -}}
 )
-
-var opt{{$.optionsPrefix}}IsSet = [{{ .optionsLen }}]bool{}
 {{ end }}
 
 type {{$.optionsTypeName}}{{ $.optionsTypeParamsSpec }} func(o *{{ .optionsStructInstanceType }})
@@ -34,17 +32,13 @@ func {{if eq .constructorTypeRender "public" }}New{{else}}new{{end}}{{ .optionsS
 	options ...{{$.optionsTypeName}}{{ $.optionsTypeParams }},
 ) {{ .optionsStructInstanceType }} {
 	var o {{ .optionsStructInstanceType }}
-	{{ if .withIsset }}
-		var empty [{{ .optionsLen }}]bool
-		opt{{$.optionsPrefix}}IsSet = empty
-	{{ end }}
 
 	{{ if .defaultsVarName }}
 		// Setting defaults from variable
 		{{ range .options -}}
 			o.{{ .Field }} = {{ $.defaultsVarName }}.{{ .Field }}
       {{- if $.withIsset }}
-				opt{{$.optionsPrefix}}IsSet[Field{{$.optionsPrefix}}{{ .Field }}] = true
+				o.{{ $.issetField }}.Set(int(Field{{$.optionsPrefix}}{{ .Field }}))
       {{- end }}
     {{ end }}
 	{{ end }}
@@ -55,7 +49,7 @@ func {{if eq .constructorTypeRender "public" }}New{{else}}new{{end}}{{ .optionsS
 		{{ range .options -}}
 			o.{{ .Field }} = defaultOpts.{{ .Field }}
       {{- if $.withIsset }}
-				opt{{$.optionsPrefix}}IsSet[Field{{$.optionsPrefix}}{{ .Field }}] = true
+				o.{{ $.issetField }}.Set(int(Field{{$.optionsPrefix}}{{ .Field }}))
       {{- end }}
     {{ end }}
 	{{ end }}
@@ -72,7 +66,7 @@ func {{if eq .constructorTypeRender "public" }}New{{else}}new{{end}}{{ .optionsS
 	        o.{{ .Field }} = {{ .TagOption.Default }}
         {{- end }}
         {{- if $.withIsset }}
-          opt{{$.optionsPrefix}}IsSet[Field{{$.optionsPrefix}}{{ .Field }}] = true
+          o.{{ $.issetField }}.Set(int(Field{{$.optionsPrefix}}{{ .Field }}))
         {{- end }}
       {{- end }}
     {{- end }}
@@ -82,7 +76,7 @@ func {{if eq .constructorTypeRender "public" }}New{{else}}new{{end}}{{ .optionsS
 	    {{- if .TagOption.IsRequired -}}
 	        o.{{ .Field }} = {{ .TargetField }}
           {{- if $.withIsset }}
-		        opt{{$.optionsPrefix}}IsSet[Field{{$.optionsPrefix}}{{ .Field }}] = true
+		        o.{{ $.issetField }}.Set(int(Field{{$.optionsPrefix}}{{ .Field }}))
           {{- end }}
       {{ end -}}
 	{{ end }}
@@ -107,7 +101,7 @@ func With{{$.optionsPrefix}}{{ .TargetName }}{{ $.optionsTypeParamsSpec }}(opt {
 					o.{{ .Field }} = opt
 				{{- end -}}
 				{{ if $.withIsset }}
-					opt{{$.optionsPrefix}}IsSet[Field{{$.optionsPrefix}}{{ .Field }}] = true
+					o.{{ $.issetField }}.Set(int(Field{{$.optionsPrefix}}{{ .Field }}))
 				{{- end -}}
 			}
 		}
@@ -129,9 +123,10 @@ func (o *{{ .optionsStructInstanceType }}) Validate() error {
 }
 
 {{ if .withIsset }}
-	func (o *{{ .optionsStructInstanceType }}) IsSet(field opt{{$.optionsPrefix}}Field) bool {
-	return opt{{$.optionsPrefix}}IsSet[field]
-	}
+// IsSet reports whether the field was set by the constructor, a default or a With* setter.
+func (o *{{ .optionsStructInstanceType }}) IsSet(field opt{{$.optionsPrefix}}Field) bool {
+	return o.{{ .issetField }}.IsSet(int(field))
+}
 {{ end }}
 
 {{ range .options }}

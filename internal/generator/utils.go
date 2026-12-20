@@ -68,9 +68,15 @@ type structDecl struct {
 	file       *ast.File
 	typeParams []*ast.Field
 	fields     []*ast.Field
+	// declImports are the imports of the file that declares the struct. For
+	// an external struct file.Imports also holds the imports of the local
+	// file, which may bind the same identifier to another package.
+	declImports []*ast.ImportSpec
 }
 
-func findStructTypeParamsAndFields(fset *token.FileSet, filePath, typeName string) (*ast.File, []*ast.Field, []*ast.Field, error) { //nolint:lll
+func findStructTypeParamsAndFields(fset *token.FileSet, filePath, typeName string) (structDecl, error) {
+	var empty structDecl
+
 	workDir := path.Dir(filePath)
 
 	// The target struct is almost always declared in filePath itself (the
@@ -79,37 +85,37 @@ func findStructTypeParamsAndFields(fset *token.FileSet, filePath, typeName strin
 	// tests of the package.
 	fileObj, err := parser.ParseFile(fset, filePath, nil, parser.ParseComments)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("cannot parse file: %w", err)
+		return empty, fmt.Errorf("cannot parse file: %w", err)
 	}
 
 	decl, found, err := findStructInFile(fset, fileObj, typeName, workDir)
 	if err != nil {
-		return nil, nil, nil, err
+		return empty, err
 	}
 
 	if found {
-		return decl.file, decl.typeParams, decl.fields, nil
+		return decl, nil
 	}
 
 	node, err := parser.ParseDir(fset, workDir, nil, parser.ParseComments)
 	if err != nil {
-		return nil, nil, nil, fmt.Errorf("cannot parse file: %w", err)
+		return empty, fmt.Errorf("cannot parse file: %w", err)
 	}
 
 	for _, pkgObj := range node {
 		for _, fileObj := range pkgObj.Files {
 			decl, found, err := findStructInFile(fset, fileObj, typeName, workDir)
 			if err != nil {
-				return nil, nil, nil, err
+				return empty, err
 			}
 
 			if found {
-				return decl.file, decl.typeParams, decl.fields, nil
+				return decl, nil
 			}
 		}
 	}
 
-	return nil, nil, nil, errors.New("cannot find target struct")
+	return empty, errors.New("cannot find target struct")
 }
 
 // findStructInFile looks for the type declaration typeName in fileObj. It
@@ -138,9 +144,10 @@ func findStructInFile(
 			switch castedType := typeSpec.Type.(type) {
 			case *ast.StructType:
 				return structDecl{
-					file:       fileObj,
-					typeParams: extractFields(typeSpec.TypeParams),
-					fields:     extractFields(castedType.Fields),
+					file:        fileObj,
+					typeParams:  extractFields(typeSpec.TypeParams),
+					fields:      extractFields(castedType.Fields),
+					declImports: fileObj.Imports,
 				}, true, nil
 			case *ast.SelectorExpr:
 				pkgIdent, ok := castedType.X.(*ast.Ident)
@@ -161,17 +168,20 @@ func findStructInFile(
 					pkgIdent.Name,
 				)
 				if err != nil {
-					return structDecl{file: nil, typeParams: nil, fields: nil}, false, err
+					return structDecl{file: nil, typeParams: nil, fields: nil, declImports: nil}, false, err
 				}
 
+				// Keep the declaring file's own imports: the merge puts the
+				// local file's imports first.
+				declImports := file.Imports
 				file.Imports = mergeImportSpecs(fileObj.Imports, file.Imports)
 
-				return structDecl{file: file, typeParams: typeParams, fields: fields}, true, nil
+				return structDecl{file: file, typeParams: typeParams, fields: fields, declImports: declImports}, true, nil
 			}
 		}
 	}
 
-	return structDecl{file: nil, typeParams: nil, fields: nil}, false, nil
+	return structDecl{file: nil, typeParams: nil, fields: nil, declImports: nil}, false, nil
 }
 
 func findStructTypeParamsAndFields2(
@@ -1119,4 +1129,113 @@ func deleteByIndex[T any](input []T, index int) []T {
 	}
 
 	return slices.Delete(input, index, index+1)
+}
+
+// IssetPackagePath is the import path of the package that provides
+// isset.Fields, the type of the struct field that stores the IsSet record.
+const IssetPackagePath = "github.com/kazhuravlev/options-gen/pkg/isset"
+
+const (
+	issetTypeName = "Fields"
+	// issetTypeString is how the type is referred to in messages.
+	issetTypeString = "isset.Fields"
+	// The generated methods share the namespace of the struct with its fields.
+	issetMethodName    = "IsSet"
+	validateMethodName = "Validate"
+)
+
+// issetRef records how the file that declares the options struct refers to
+// the isset package of options-gen: the identifiers it is imported under and
+// whether it is dot-imported. It is resolved once per file, so an aliased
+// import is recognised and a foreign package called isset is not.
+type issetRef struct {
+	names map[string]struct{}
+	dot   bool
+}
+
+func findIssetRef(imports []*ast.ImportSpec) issetRef {
+	ref := issetRef{names: make(map[string]struct{}), dot: false}
+
+	for _, imp := range imports {
+		importPath, err := strconv.Unquote(imp.Path.Value)
+		if err != nil || importPath != IssetPackagePath {
+			continue
+		}
+
+		switch {
+		case imp.Name == nil:
+			ref.names[importPathBase(importPath)] = struct{}{}
+		case imp.Name.Name == ".":
+			ref.dot = true
+		case imp.Name.Name != "_": // a blank import binds no identifier
+			ref.names[imp.Name.Name] = struct{}{}
+		}
+	}
+
+	return ref
+}
+
+// isType reports whether expr is `pkg.Fields` through one of the identifiers
+// the isset package is imported under.
+func (r issetRef) isType(expr ast.Expr) bool {
+	sel, isSelector := expr.(*ast.SelectorExpr)
+	if !isSelector || sel.Sel.Name != issetTypeName {
+		return false
+	}
+
+	pkgIdent, isIdent := sel.X.(*ast.Ident)
+	if !isIdent {
+		return false
+	}
+
+	_, found := r.names[pkgIdent.Name]
+
+	return found
+}
+
+// isDotType reports whether expr is a bare `Fields` that a dot import of the
+// isset package resolves.
+func (r issetRef) isDotType(expr ast.Expr) bool {
+	ident, isIdent := expr.(*ast.Ident)
+
+	return r.dot && isIdent && ident.Name == issetTypeName
+}
+
+// isIssetField reports whether field stores the IsSet record, that is whether
+// its type is isset.Fields. It rejects the declarations the generated code
+// cannot work with: a pointer, an embedded field, several names declared at
+// once, a dot import and a name taken by a generated method.
+func isIssetField(ref issetRef, field *ast.Field, fieldName string) (bool, error) {
+	typ, isPointer := field.Type, false
+	if star, ok := field.Type.(*ast.StarExpr); ok {
+		typ, isPointer = star.X, true
+	}
+
+	if ref.isDotType(typ) {
+		return false, fmt.Errorf("field `%s`: import the isset package with a name, a dot import is not supported",
+			fieldName)
+	}
+
+	if !ref.isType(typ) {
+		return false, nil
+	}
+
+	if isPointer {
+		return false, fmt.Errorf("field `%s`: the %s field must not be a pointer", fieldName, issetTypeString)
+	}
+
+	if len(field.Names) == 0 {
+		return false, fmt.Errorf("the %s field must be named, embedding it is not supported", issetTypeString)
+	}
+
+	if len(field.Names) > 1 {
+		return false, fmt.Errorf("struct has several fields of type %s, only one is allowed", issetTypeString)
+	}
+
+	if fieldName == issetMethodName || fieldName == validateMethodName {
+		return false, fmt.Errorf("field `%s`: the %s field cannot be named `%s`, the name is taken by a generated method",
+			fieldName, issetTypeString, fieldName)
+	}
+
+	return true, nil
 }

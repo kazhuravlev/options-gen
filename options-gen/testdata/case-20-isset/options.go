@@ -1,5 +1,7 @@
 package testcase
 
+import "github.com/kazhuravlev/options-gen/pkg/isset"
+
 type Options struct {
 	valInt   int   `option:"mandatory"`
 	valInt8  int8  `option:"mandatory"`
@@ -51,4 +53,6 @@ type Options struct {
 	optValBytes  []byte `validate:"required"`
 
 	optValBool bool `validate:"required"`
+
+	isSet isset.Fields
 }

@@ -272,6 +272,7 @@ func TestGetOptionSpec(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -356,6 +357,7 @@ func TestGetOptionSpec_Generics(t *testing.T) {
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -466,6 +468,7 @@ func TestGetOptionSpecInline(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -507,6 +510,7 @@ func TestGetOptionSpecInlinePtr(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -548,6 +552,7 @@ func TestGetOptionSpecEmbed(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -589,6 +594,7 @@ func TestGetOptionSpecEmbedPtr(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -630,6 +636,7 @@ func TestGetOptionSpecEmbedAnotherPkg(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -671,6 +678,7 @@ func TestGetOptionSpecEmbedAnotherPkgPtr(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }
 
@@ -833,5 +841,6 @@ func TestGetOptionSpecSliceAlice(t *testing.T) { //nolint:funlen
 			`"github.com/kazhuravlev/options-gen/internal/generator/testdata"`,
 			`"github.com/stretchr/testify/require"`,
 		}),
+		IsSetField: "",
 	}, *res)
 }

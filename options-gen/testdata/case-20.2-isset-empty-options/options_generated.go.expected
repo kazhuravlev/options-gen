@@ -6,17 +6,12 @@ type optField int8
 
 const ()
 
-var optIsSet = [0]bool{}
-
 type OptOptionsSetter func(o *Options)
 
 func NewOptions(
 	options ...OptOptionsSetter,
 ) Options {
 	var o Options
-
-	var empty [0]bool
-	optIsSet = empty
 
 	// Setting defaults from field tag (if present)
 
@@ -30,6 +25,7 @@ func (o *Options) Validate() error {
 	return nil
 }
 
+// IsSet reports whether the field was set by the constructor, a default or a With* setter.
 func (o *Options) IsSet(field optField) bool {
-	return optIsSet[field]
+	return o.isSet.IsSet(int(field))
 }

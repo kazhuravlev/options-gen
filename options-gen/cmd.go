@@ -14,6 +14,10 @@ import (
 // ErrGeneratorWarnings is returned in strict mode when the generator produced warnings.
 var ErrGeneratorWarnings = errors.New("generator found issues (use ignore-errors to downgrade them to warnings)")
 
+// ErrIssetFieldMissing is returned when with-isset is requested for a struct that has no field of type
+// isset.Fields: the generated IsSet method keeps its state in that field.
+var ErrIssetFieldMissing = errors.New("with-isset requires a field of type isset.Fields in the options struct")
+
 type DefaultsFrom string
 
 const (
@@ -59,6 +63,12 @@ func Run(opts Options) error {
 		return fmt.Errorf("cannot get options spec: %w", err)
 	}
 
+	// The field alone enables the IsSet method; the flag only insists on it.
+	if opts.withIsset && spec.IsSetField == "" {
+		return fmt.Errorf("%w: add a field like `isSet isset.Fields` (import %q) to `%s`",
+			ErrIssetFieldMissing, generator.IssetPackagePath, opts.structName)
+	}
+
 	outOptionTypeName, err := resolveOutOptionTypeName(opts.structName, opts.outOptionTypeName)
 	if err != nil {
 		return err
@@ -74,7 +84,7 @@ func Run(opts Options) error {
 		generator.WithVarName(varName),
 		generator.WithFuncName(funcName),
 		generator.WithPrefix(opts.outPrefix),
-		generator.WithWithIsset(opts.withIsset),
+		generator.WithIssetField(spec.IsSetField),
 		generator.WithConstructorTypeRender(string(opts.constructorTypeRender)),
 		generator.WithOptionTypeName(outOptionTypeName),
 	))
